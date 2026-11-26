@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MoveOn Rute – prototype v1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{--bg:#ffffff;--ink:#14222b;--soft:#e8f1ef;--line:#14222b;--main:#0f6b5c;--mainink:#ffffff;--gold:#f2b134;--goldink:#14222b;--mute:#4a5b63;--warn:#fff3d6;--ok:#d7f0e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a20;--ink:#f1f5f6;--soft:#1b2c33;--line:#f1f5f6;--main:#5fd0b8;--mainink:#0f1a20;--mute:#b4c3c9;--warn:#3a3118;--ok:#17382c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a20;--ink:#f1f5f6;--soft:#1b2c33;--line:#f1f5f6;--main:#5fd0b8;--mainink:#0f1a20;--mute:#b4c3c9;--warn:#3a3118;--ok:#17382c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 22px/1.4 "Atkinson Hyperlegible",Verdana,system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:16px}
+.demo{background:var(--warn);border:2px solid var(--line);border-radius:10px;padding:8px 12px;font-size:17px;margin-bottom:12px}
+.who{display:flex;gap:8px;margin-bottom:16px}
+.who button{flex:1;min-height:52px;font-size:18px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit}
+.who button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+h1{font-size:30px;line-height:1.15;margin:0 0 4px}
+h2{font-size:26px;margin:0 0 8px}
+p{margin:0 0 12px}
+.mute{color:var(--mute);font-size:19px}
+.big{display:block;width:100%;min-height:92px;text-align:left;padding:14px 18px;margin-bottom:14px;border:3px solid var(--line);border-radius:14px;background:var(--main);color:var(--mainink);font:700 26px/1.2 inherit;font-family:inherit;cursor:pointer}
+.big small{display:block;font-weight:400;font-size:19px;margin-top:4px}
+.btn{min-height:64px;padding:10px 20px;font:700 22px inherit;font-family:inherit;border:3px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--main);color:var(--mainink)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.back{margin-bottom:14px}
+.card{border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--soft)}
+.card.done{background:var(--ok)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.pts{display:inline-block;background:var(--gold);color:var(--goldink);font-weight:700;border-radius:10px;padding:4px 12px;border:2px solid var(--line)}
+.status{border:3px solid var(--line);border-radius:12px;padding:12px;background:var(--ok);margin:12px 0}
+.reset{margin-top:24px;min-height:48px;font-size:17px;font-weight:400}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<div class="demo" role="note">Prototype v1. All visits, points and rewards are simulated demo data. Nothing is booked or paid.</div>
+<div class="who" role="group" aria-label="Who is using the app">
+<button id="w-me" aria-pressed="true">I am Carme</button>
+<button id="w-fam" aria-pressed="false">I am her family</button>
+</div>
+<div id="app"></div>
+<button class="btn reset" id="reset">Reset demo</button>
+</main>
+<script>
+var SLOTS=["Tuesday 11:00","Thursday 17:00","Friday 10:00"];
+var CHALL=["Climb the 4 steps at the entrance","Walk to the market and back","Stand up from the chair 5 times"];
+var REW=[{n:"Coffee at a demo café",c:20},{n:"Discount at a demo market stall",c:30}];
+var KEY="moveon-rute-v1";
+var def={view:"home",fam:false,slot:0,booked:false,choosing:false,done:[false,false,false],claimed:[false,false]};
+var S=load();
+function load(){try{var r=localStorage.getItem(KEY);if(r){return Object.assign({},def,JSON.parse(r));}}catch(e){}return JSON.parse(JSON.stringify(def));}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function pts(){var p=0;S.done.forEach(function(d){if(d)p+=10;});REW.forEach(function(r,i){if(S.claimed[i])p-=r.c;});return p;}
+function nd(){return S.done.filter(Boolean).length;}
+function go(v){S.view=v;S.choosing=false;save();draw();}
+function who(){var n=S.fam?"Carme":"Carme";return S.fam?"You are managing the app for Carme.":"Hello, Carme.";}
+function draw(){
+document.getElementById("w-me").setAttribute("aria-pressed",String(!S.fam));
+document.getElementById("w-fam").setAttribute("aria-pressed",String(S.fam));
+var h="",a=document.getElementById("app");
+if(S.view==="home"){
+h+='<h1>MoveOn Rute</h1><p class="mute">'+who()+'</p>';
+if(S.fam){h+='<div class="card"><strong>This week:</strong> Carme has done '+nd()+' of 3 challenges. Next visit: '+(S.booked?SLOTS[S.slot]+" (confirmed, simulated)":"not confirmed yet")+'.</div>';}
+h+='<button class="big" data-go="session">Next session<small>See and confirm your next home visit</small></button>';
+h+='<button class="big" data-go="challenges">My challenges<small>'+nd()+' of 3 done this week</small></button>';
+h+='<button class="big" data-go="rewards">Rewards<small>'+pts()+' points</small></button>';
+}else{
+h+='<button class="btn back" data-go="home">Back to start</button>';
+if(S.view==="session"){
+h+='<h2>Next session</h2><div class="card"><p><strong>'+SLOTS[S.slot]+'</strong></p><p class="mute">Home visit with Marta, your trainer (demo name).</p></div>';
+if(S.booked){h+='<div class="status" role="status">Visit confirmed. This is a simulated booking: no real visit has been arranged.</div><button class="btn" data-act="cancel">Cancel this visit</button>';}
+else if(S.choosing){h+='<p>Choose a time:</p><div class="row">'+SLOTS.map(function(s,i){return '<button class="btn" data-slot="'+i+'">'+s+'</button>';}).join("")+'</div>';}
+else{h+='<div class="row"><button class="btn p" data-act="confirm">Confirm this visit</button><button class="btn" data-act="choose">Choose another time</button></div>';}
+}
+if(S.view==="challenges"){
+h+='<h2>My challenges</h2><p class="mute">'+nd()+' of 3 done this week. Each one gives 10 points.</p>';
+CHALL.forEach(function(c,i){h+='<div class="card'+(S.done[i]?" done":"")+'"><p>'+c+'</p>'+(S.done[i]?'<span class="pts">Done +10</span>':'<button class="btn p" data-ch="'+i+'">Mark as done</button>')+'</div>';});
+if(nd()===3){h+='<div class="status" role="status">All challenges done. Check your rewards.</div>';}
+}
+if(S.view==="rewards"){
+h+='<h2>Rewards</h2><p>Your points: <span class="pts">'+pts()+'</span></p>';
+if(pts()===0&&!S.claimed.some(Boolean)){h+='<p class="mute">You have no points yet. Complete a challenge to earn some.</p>';}
+REW.forEach(function(r,i){var need=r.c-pts();h+='<div class="card'+(S.claimed[i]?" done":"")+'"><p>'+r.n+' <span class="pts">'+r.c+' points</span></p>';
+if(S.claimed[i]){h+='<p>Reward claimed (simulated).</p>';}
+else if(need>0){h+='<button class="btn" disabled>You need '+need+' more points</button>';}
+else{h+='<button class="btn p" data-rw="'+i+'">Claim reward</button>';}
+h+='</div>';});
+}
+}
+a.innerHTML=h;
+}
+document.addEventListener("click",function(e){
+var t=e.target.closest("button");if(!t)return;
+if(t.id==="w-me"){S.fam=false;save();draw();return;}
+if(t.id==="w-fam"){S.fam=true;save();draw();return;}
+if(t.id==="reset"){S=JSON.parse(JSON.stringify(def));save();draw();return;}
+if(t.dataset.go){go(t.dataset.go);return;}
+if(t.dataset.act==="confirm"){S.booked=true;}
+if(t.dataset.act==="cancel"){S.booked=false;}
+if(t.dataset.act==="choose"){S.choosing=true;}
+if(t.dataset.slot){S.slot=+t.dataset.slot;S.choosing=false;}
+if(t.dataset.ch){S.done[+t.dataset.ch]=true;}
+if(t.dataset.rw){var i=+t.dataset.rw;if(!S.claimed[i]&&pts()>=REW[i].c){S.claimed[i]=true;}}
+save();draw();
+});
+draw();
+</script>
+</body>
+</html>
